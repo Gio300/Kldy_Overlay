@@ -1,0 +1,463 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kloudy Overlay</title>
+  <style>
+    :root{
+      --cam-w: 280px;   /* camera in top-left */
+      --cam-h: 158px;
+      --margin: 18px;
+      --logo-h: 240px;  /* 3x bigger overlapping logo */
+      --logo-w: 240px;
+      --chat-w: 280px;  /* chat under camera, longer */
+      --chat-h: 500px;
+      --bar-height: 10vh; /* 10% of screen height for each bar */
+      
+      /* Enhanced color scheme inspired by favicon */
+      --primary-gold: rgba(255, 215, 0, 0.95);
+      --secondary-gold: rgba(255, 193, 7, 0.85);
+      --accent-blue: rgba(33, 150, 243, 0.9);
+      --border-color: rgba(255, 255, 255, 0.95);
+      --text-glow: rgba(255, 215, 0, 0.6);
+      --panel-bg: rgba(0, 0, 0, 0.7);
+      --panel-border: rgba(255, 215, 0, 0.4);
+      
+      /* Scenic colors */
+      --cloud-gold: rgba(255, 215, 0, 0.8);
+      --tree-green: rgba(34, 139, 34, 0.9);
+      --sky-blue: rgba(135, 206, 235, 0.7);
+      --mountain-purple: rgba(138, 43, 226, 0.6);
+    }
+
+    /* make entire page transparent */
+    html,body{
+      width:100%;
+      height:100%;
+      margin:0;
+      background:transparent;
+      overflow:hidden;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    }
+
+    #overlay{
+      position:relative;
+      width:100%;
+      height:100%;
+    }
+
+    /* Scenic top bar */
+    #top-scenic-bar{
+      position:absolute;
+      top:0;
+      left:0;
+      width:100%;
+      height:var(--bar-height);
+      background: linear-gradient(180deg, var(--sky-blue) 0%, var(--cloud-gold) 30%, var(--tree-green) 70%, var(--mountain-purple) 100%);
+      pointer-events:none;
+      z-index: 1;
+      overflow:hidden;
+    }
+
+    /* Scenic bottom bar */
+    #bottom-scenic-bar{
+      position:absolute;
+      bottom:0;
+      left:0;
+      width:100%;
+      height:var(--bar-height);
+      background: linear-gradient(0deg, var(--sky-blue) 0%, var(--cloud-gold) 30%, var(--tree-green) 70%, var(--mountain-purple) 100%);
+      pointer-events:none;
+      z-index: 1;
+      overflow:hidden;
+    }
+
+    /* Cloud animations */
+    .cloud{
+      position:absolute;
+      background: var(--cloud-gold);
+      border-radius: 50px;
+      opacity: 0.8;
+      animation: float 20s infinite linear;
+    }
+
+    .cloud:before, .cloud:after{
+      content: '';
+      position:absolute;
+      background: var(--cloud-gold);
+      border-radius: 50px;
+    }
+
+    .cloud1{
+      width: 80px;
+      height: 40px;
+      top: 20%;
+      left: -100px;
+      animation-delay: 0s;
+    }
+
+    .cloud1:before{
+      width: 50px;
+      height: 50px;
+      top: -25px;
+      left: 10px;
+    }
+
+    .cloud1:after{
+      width: 60px;
+      height: 40px;
+      top: -15px;
+      left: 35px;
+    }
+
+    .cloud2{
+      width: 60px;
+      height: 30px;
+      top: 40%;
+      left: -80px;
+      animation-delay: -8s;
+    }
+
+    .cloud2:before{
+      width: 40px;
+      height: 40px;
+      top: -20px;
+      left: 8px;
+    }
+
+    .cloud2:after{
+      width: 50px;
+      height: 30px;
+      top: -10px;
+      left: 25px;
+    }
+
+    @keyframes float {
+      0% { transform: translateX(-100px); }
+      100% { transform: translateX(calc(100vw + 100px)); }
+    }
+
+    /* Tree elements */
+    .tree{
+      position:absolute;
+      bottom: 0;
+      width: 0;
+      height: 0;
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-bottom: 30px solid var(--tree-green);
+    }
+
+    .tree:before{
+      content: '';
+      position:absolute;
+      bottom: 30px;
+      left: -20px;
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-bottom: 25px solid var(--tree-green);
+    }
+
+    .tree:after{
+      content: '';
+      position:absolute;
+      bottom: 55px;
+      left: -15px;
+      width: 0;
+      height: 0;
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-bottom: 20px solid var(--tree-green);
+    }
+
+    .tree1{ left: 10%; }
+    .tree2{ left: 25%; }
+    .tree3{ left: 40%; }
+    .tree4{ left: 60%; }
+    .tree5{ left: 75%; }
+    .tree6{ left: 90%; }
+
+    /* Kloudy logo - overlapping main screen, 3x bigger */
+    #kloudy-logo{
+      position:absolute;
+      right:var(--margin);
+      bottom:calc(var(--bar-height) + var(--margin));
+      height:var(--logo-h);
+      width:var(--logo-w);
+      image-rendering:optimizeQuality;
+      pointer-events:none;
+      filter: 
+        drop-shadow(0 6px 18px rgba(0,0,0,0.8))
+        drop-shadow(0 0 30px var(--text-glow));
+      z-index: 15;
+    }
+
+    /* Logo container with decorative border - overlapping */
+    .logo-container{
+      position:absolute;
+      right:calc(var(--margin) - 12px);
+      bottom:calc(var(--bar-height) + var(--margin) - 12px);
+      width:calc(var(--logo-w) + 24px);
+      height:calc(var(--logo-h) + 24px);
+      border-radius: 25px;
+      border: 3px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(15px);
+      pointer-events:none;
+      z-index: 14;
+    }
+
+    /* Camera frame - top left, below scenic bar */
+    #camera-frame{
+      position:absolute;
+      left:var(--margin);
+      top:calc(var(--bar-height) + var(--margin));
+      width:var(--cam-w);
+      height:var(--cam-h);
+      border-radius: 16px;
+      border: 3px solid var(--primary-gold);
+      box-shadow:
+        0 8px 25px rgba(0,0,0,0.6),
+        0 0 30px var(--text-glow),
+        inset 0 2px 4px rgba(255,255,255,0.1);
+      background:transparent;
+      pointer-events:none;
+      z-index: 5;
+    }
+
+    /* Camera frame decorative elements - top left */
+    .camera-corners{
+      position:absolute;
+      left:var(--margin);
+      top:calc(var(--bar-height) + var(--margin));
+      width:var(--cam-w);
+      height:var(--cam-h);
+      pointer-events:none;
+      z-index: 6;
+    }
+
+    .corner{
+      position:absolute;
+      width:20px;
+      height:20px;
+      border: 2px solid var(--secondary-gold);
+      border-radius: 4px;
+    }
+
+    .corner.tl{ top: 8px; left: 8px; border-right: none; border-bottom: none; }
+    .corner.tr{ top: 8px; right: 8px; border-left: none; border-bottom: none; }
+    .corner.bl{ bottom: 8px; left: 8px; border-right: none; border-top: none; }
+    .corner.br{ bottom: 8px; right: 8px; border-left: none; border-top: none; }
+
+    /* Status panel - top center, below scenic bar */
+    #status{
+      position:absolute;
+      left:50%;
+      top:calc(var(--bar-height) + var(--margin));
+      transform: translateX(-50%);
+      padding: 12px 20px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      color: var(--primary-gold);
+      font-size: 16px;
+      font-weight: 600;
+      text-shadow: 0 0 10px var(--text-glow);
+      pointer-events:none;
+      z-index: 8;
+    }
+
+    /* Chat area - under camera */
+    #chat-container{
+      position:absolute;
+      left:var(--margin);
+      top:calc(var(--bar-height) + var(--margin) + var(--cam-h) + 20px);
+      width:var(--chat-w);
+      height:var(--chat-h);
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 16px;
+      backdrop-filter: blur(15px);
+      pointer-events:none;
+      z-index: 7;
+      overflow:hidden;
+    }
+
+    #chat-header{
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--panel-border);
+      background: linear-gradient(135deg, var(--panel-bg), rgba(255, 215, 0, 0.1));
+      color: var(--primary-gold);
+      font-weight: 600;
+      font-size: 14px;
+      text-align: center;
+      text-shadow: 0 0 8px var(--text-glow);
+    }
+
+    #chat-messages{
+      height:calc(100% - 48px);
+      padding: 12px;
+      overflow-y: auto;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .chat-message{
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      border-left: 3px solid var(--accent-blue);
+    }
+
+    .chat-username{
+      color: var(--secondary-gold);
+      font-weight: 600;
+      margin-right: 8px;
+    }
+
+    /* Main screen capture area - accounts for scenic bars */
+    #screen-frame{
+      position:absolute;
+      left: calc(var(--margin) + var(--cam-w) + 20px);
+      top: calc(var(--bar-height) + var(--margin) + 60px);
+      right: calc(var(--margin) + var(--logo-w) + 20px);
+      bottom: calc(var(--bar-height) + var(--margin) + var(--logo-h) + 20px);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      pointer-events:none;
+      z-index: 2;
+      box-shadow: 
+        0 0 15px rgba(255, 215, 0, 0.2),
+        inset 0 0 20px rgba(255, 215, 0, 0.05);
+    }
+
+    /* Screen frame corner accents */
+    .screen-corners{
+      position:absolute;
+      left: calc(var(--margin) + var(--cam-w) + 20px);
+      top: calc(var(--bar-height) + var(--margin) + 60px);
+      right: calc(var(--margin) + var(--logo-w) + 20px);
+      bottom: calc(var(--bar-height) + var(--margin) + var(--logo-h) + 20px);
+      pointer-events:none;
+      z-index: 3;
+    }
+
+    .screen-corner{
+      position:absolute;
+      width: 15px;
+      height: 15px;
+      border: 1px solid var(--secondary-gold);
+      opacity: 0.6;
+    }
+
+    .screen-corner.tl{ top: 5px; left: 5px; border-right: none; border-bottom: none; }
+    .screen-corner.tr{ top: 5px; right: 5px; border-left: none; border-bottom: none; }
+    .screen-corner.bl{ bottom: 5px; left: 5px; border-right: none; border-top: none; }
+    .screen-corner.br{ bottom: 5px; right: 5px; border-left: none; border-top: none; }
+
+    /* Responsive scaling */
+    @media (max-width:1280px){
+      :root{ 
+        --cam-w: 240px; 
+        --cam-h: 135px; 
+        --logo-h: 180px;
+        --logo-w: 180px;
+        --chat-w: 240px;
+        --chat-h: 400px;
+        --margin: 12px;
+        --bar-height: 8vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Transparent background. The overlay draws only accents and the camera frame. -->
+  <div id="overlay">
+    <!-- Scenic top bar with clouds and mountains -->
+    <div id="top-scenic-bar">
+      <div class="cloud cloud1"></div>
+      <div class="cloud cloud2"></div>
+    </div>
+
+    <!-- Scenic bottom bar with trees -->
+    <div id="bottom-scenic-bar">
+      <div class="tree tree1"></div>
+      <div class="tree tree2"></div>
+      <div class="tree tree3"></div>
+      <div class="tree tree4"></div>
+      <div class="tree tree5"></div>
+      <div class="tree tree6"></div>
+    </div>
+
+    <!-- Logo container with decorative border -->
+    <div class="logo-container"></div>
+    
+    <!-- Enhanced Kloudy logo - 3x bigger, overlapping main screen -->
+    <img id="kloudy-logo" src="assets/kloudy.png" alt="Kloudy logo">
+
+    <!-- Status panel - top center -->
+    <div id="status">pump.fun • Kloudy</div>
+
+    <!-- Main screen capture area frame -->
+    <div id="screen-frame"></div>
+    <div class="screen-corners">
+      <div class="screen-corner tl"></div>
+      <div class="screen-corner tr"></div>
+      <div class="screen-corner bl"></div>
+      <div class="screen-corner br"></div>
+    </div>
+
+    <!-- Chat container -->
+    <div id="chat-container">
+      <div id="chat-header">💬 Live Chat</div>
+      <div id="chat-messages">
+        <div class="chat-message">
+          <span class="chat-username">Viewer123:</span>
+          Great stream! Love the setup 🔥
+        </div>
+        <div class="chat-message">
+          <span class="chat-username">CryptoFan:</span>
+          What's the next token you're looking at?
+        </div>
+        <div class="chat-message">
+          <span class="chat-username">PumpMaster:</span>
+          This overlay looks amazing! ✨
+        </div>
+        <div class="chat-message">
+          <span class="chat-username">MoonBoy:</span>
+          TO THE MOON! 🚀
+        </div>
+      </div>
+    </div>
+
+    <!-- Enhanced camera frame with decorative corners -->
+    <div id="camera-frame" aria-hidden="true"></div>
+    <div class="camera-corners">
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+    </div>
+  </div>
+
+  <script>
+    // minimal script. Allows toggling logo visibility via URL query params.
+    // e.g. kloudy-overlay.html?logo=0 to hide.
+    (function(){
+      const params = new URLSearchParams(location.search);
+      if (params.get('logo') === '0') {
+        const logo = document.getElementById('kloudy-logo');
+        if (logo) logo.style.display = 'none';
+      }
+    })();
+  </script>
+</body>
+</html>

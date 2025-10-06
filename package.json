@@ -1,0 +1,13 @@
+{
+  "name": "kloudy-overlay",
+  "version": "1.0.0",
+  "description": "Kloudy streaming overlay",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["streaming", "overlay", "kloudy"],
+  "author": "",
+  "license": "MIT"
+}
